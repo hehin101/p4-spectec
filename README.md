@@ -17,6 +17,7 @@ the specification parser and the high-level architecture of the tool.
   - [Docker builds](#docker-builds)
 - [P4-SpecTec: A language specification framework for P4](#p4-spectec-a-language-specification-framework-for-p4)
   - [Processing the specification](#processing-the-specification)
+  - [Generating the specification document](#generating-the-specification-document)
   - [Running the specification](#running-the-specification)
   - [Running the specification against packet inputs](#running-the-specification-against-packet-inputs)
   - [To initiate a fuzz loop generating (intentionally) ill-typed P4 programs](#to-initiate-a-fuzz-loop-generating-intentionally-ill-typed-p4-programs)
@@ -40,7 +41,7 @@ the specification parser and the high-level architecture of the tool.
   ```shell
   $ opam switch create 5.1.0
   $ eval $(opam env)
-  $ opam install dune bignum menhir core core_unix bisect_ppx yojson ppx_deriving_yojson
+  $ opam install dune bignum 'menhir=20240715' 'menhirLib=20240715' core core_unix bisect_ppx yojson ppx_deriving_yojson
   ```
 
 * `p4c` is a submodule of this project, as we reuse the tests and the P4 include files from `p4c`.
@@ -54,7 +55,7 @@ the specification parser and the high-level architecture of the tool.
   ```shell
   $ apt-get install creduce
   ```
-  Apply the patch in `patches/creduce` to adapt it to our use case.
+  Apply the patch in `creduce-patches/creduce` to adapt it to our use case.
 
 * `asciidoctor` is used to generate HTML/PDF document from the AsciiDoc source files.
   Use `docs/install-asciidoctor-linux.sh` to install it on Linux.
@@ -80,7 +81,6 @@ who also want to use p4c tools.
 
 ```shell
 # without p4c
-# without p4c
 $ docker build -f p4spectec.dockerfile -t p4spectec:latest .
 
 # with p4c, for RQ3-b branch coverage measurement
@@ -88,6 +88,8 @@ $ docker build -f p4spectec_p4c.dockerfile -t p4spectec_with_p4c:latest .
 ```
 
 ## P4-SpecTec: A language specification framework for P4
+
+The spec source files are located in the `spec-concrete` directory.
 
 ### Processing the specification
 
@@ -110,6 +112,19 @@ The specification is processed in multiple stages: parsing, elaboration, structu
   ```shell
   $ ./p4spectec prose spec-concrete/*/*.watsup
   ```
+
+### Generating the specification document
+
+From the project root, run the following command to generate the specification document in HTML and PDF format.
+
+```shell
+# Only HTML
+make spec-release-html
+# Both HTML and PDF (takes more time)
+make spec-release
+```
+
+The generated documents can be found in the `docs` directory.
 
 ### Running the specification
 
