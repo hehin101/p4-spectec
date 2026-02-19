@@ -18,7 +18,7 @@ FROM base AS source
 
 RUN git clone https://github.com/kaist-plrg/p4-spectec.git && \
     cd p4-spectec && \
-    git checkout concrete-specdoc && \
+    git checkout concrete && \
     git submodule update --init --recursive
 
 WORKDIR /home/p4-spectec
@@ -72,6 +72,6 @@ ENV P4SPECTEC_PATH=/home/p4-spectec
 # --------------------------------------
 # Stage 6: Asciidoc dependencies
 # --------------------------------------
-RUN document/install_asciidoctor-linux.sh
+RUN docs/install_asciidoctor-linux.sh
 
 RUN echo 'source /usr/local/rvm/scripts/rvm' >> ~/.bashrc
