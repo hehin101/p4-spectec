@@ -452,6 +452,32 @@ let unparse_json_value_command =
        | Yojson.Json_error msg -> Format.printf "JSON parsing error: %s\n" msg
        | e -> Format.printf "Unknown error: %s\n" (Printexc.to_string e))
 
+let benchmark_command =
+  Core.Command.basic
+    ~summary:"run benchmark"
+    (let open Core.Command.Let_syntax in
+     let open Core.Command.Param in
+     let%map filenames_spec = anon (sequence ("filename" %: string))
+     and includes_p4 = flag "-i" (listed string) ~doc:"p4 include paths"
+     and filenames_p4 = flag "-p" (listed string) ~doc:"p4 files to typecheck"
+     and derive = flag "-derive" no_arg ~doc:"derive value dependency graph"
+     and filenames_ignore =
+       flag "-ignore" (listed string)
+         ~doc:"relations or functions to ignore when reporting coverage"
+     in
+     fun () ->
+       try
+         let spec = List.concat_map Frontend.Parse.parse_file filenames_spec in
+         let spec_il = Elaborate.Elab.elab_spec spec in
+         let spec_sl = Structure.Struct.struct_spec spec_il in
+         let bench_file filename_p4 =
+           Interp_sl.Typing.run_typing_benchmark ~derive spec_sl includes_p4 filename_p4 filenames_ignore
+         in
+         List.iter bench_file filenames_p4
+       with
+       | ParseError (at, msg) -> Format.printf "%s\n" (string_of_error at msg)
+       | ElabError (at, msg) -> Format.printf "%s\n" (string_of_error at msg))
+
 let command =
   Core.Command.group
     ~summary:"p4spec: a language design framework for the p4_16 language"
@@ -468,6 +494,7 @@ let command =
       ("json-ast", json_ast_command);
       ("p4-program-value-json", p4_program_value_json_command);
       ("unparse-json-value", unparse_json_value_command);
+      ("benchmark", benchmark_command);
     ]
 
 let () = Command_unix.run ~version command

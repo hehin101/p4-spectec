@@ -66,6 +66,43 @@ let run_typing ?(derive : bool = false) (spec : spec)
   let ignores = Ignore.init filenames_ignore in
   run_typing' ~derive spec includes_p4 filename_p4 ignores
 
+let run_typing_on_value' ?(derive : bool = false) (spec : spec)
+    (includes_p4 : string list) (filename_p4 : string) (value_program : value) (ignores : IdSet.t) : res
+    =
+  Builtin.init ();
+  Value.refresh ();
+  Cache.clear !Interp.func_cache;
+  Cache.clear !Interp.rule_cache;
+  let cover = ref (SCov.init ignores spec) in
+  try
+    let graph = Dep.Graph.assemble_graph value_program in
+    let ctx =
+      Ctx.empty ~derive filename_p4 graph value_program.note.vid cover
+    in
+    let ctx, _ = do_typing ctx spec value_program in
+    WellTyped (ctx.graph, ctx.vid_program, !(ctx.cover))
+  with
+  | Util.Error.ParseError (at, msg) -> IllFormed (at, msg, !cover)
+  | Util.Error.InterpError (at, msg) -> IllTyped (at, msg, !cover)
+
+let run_typing_benchmark ?(derive : bool = false) (spec : spec)
+    (includes_p4 : string list) (filename_p4 : string)
+    (filenames_ignore : string list) =
+  let ignores = Ignore.init filenames_ignore in
+  try
+    let value_program = Interface.Parse.parse_file includes_p4 filename_p4 in
+    for i = 1 to 5 do
+      let res = run_typing_on_value' ~derive spec includes_p4 filename_p4 value_program ignores in
+      match res
+      with
+      | WellTyped _ -> Format.printf "well-typed\n"
+      | IllTyped (_, msg, _) -> Format.printf "ill-typed: %s\n" msg
+      | IllFormed (_, msg, _) -> Format.printf "ill-formed: %s\n" msg
+    done
+  with
+  | Util.Error.ParseError (_, msg) -> Format.printf "ill-formed: %s\n" msg
+  | Util.Error.InterpError (_, msg) -> Format.printf "ill-typed: %s\n" msg
+
 (* Entry point : Measure spec coverage of phantom nodes *)
 
 let cover_typings (spec : spec) (includes_p4 : string list)
